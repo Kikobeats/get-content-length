@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## 2.0.0 (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* needs Node.js 22.12 or later, and the options follow got 16.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* fix: keep the transferred Content-Length under got 16
+
+got 16 drops content-length from a decompressed response, so compressed
+resources were downloaded in full and measured decoded. Read it from
+rawHeaders, or from cachePolicy on a cache hit.
+
+fromResponse counted characters on a text body; count bytes.
+
+Replace README examples that no longer work.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+
+* test: lock header precedence and a response without a body
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+
+### Features
+
+* move to got 16 ([#33](https://github.com/Kikobeats/get-content-length/issues/33)) ([449f373](https://github.com/Kikobeats/get-content-length/commit/449f373782e42b502d7f8703702f5c25df3259b8))
+
 ### 1.0.15 (2026-10-28)
 
 
