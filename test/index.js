@@ -250,3 +250,17 @@ test('.fromResponse reports the transferred Content-Length of a revalidated comp
   t.true(res.isFromCache)
   t.is(await contentLength.fromResponse(res), GZIPPED.length)
 })
+
+test('.fromResponse prefers the Content-Length in headers', async t => {
+  t.is(
+    await contentLength.fromResponse({
+      headers: { 'content-length': '10' },
+      rawHeaders: ['content-length', '20']
+    }),
+    10
+  )
+})
+
+test('.fromResponse returns undefined without a length or a body', async t => {
+  t.is(await contentLength.fromResponse({ headers: {} }), undefined)
+})
