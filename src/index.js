@@ -1,7 +1,7 @@
 'use strict'
 
 const dataUri = require('data-uri-utils')
-const got = require('@kikobeats/got').extend({ throwHttpErrors: false })
+const got = require('got').default.extend({ throwHttpErrors: false })
 
 const finiteLength = value => {
   if (!value) return

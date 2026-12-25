@@ -27,10 +27,10 @@ It handles HTTP errors, such 404:
 await contentLength('https://httpbin.org/status/404') // => 0
 ```
 
-It accepts [got#options](https://github.com/sindresorhus/got/tree/v11#options) as second argument:
+It accepts [got#options](https://github.com/sindresorhus/got/tree/v16.3.2#documentation) as second argument:
 
 ```js
-await contentLength('https://microlink.io/favicon.ico', { timeout: 8000 }) // => 34494
+await contentLength('https://microlink.io/favicon.ico', { timeout: { request: 8000 } }) // => 34494
 ```
 
 Alternatively, you can explicitly call the desired method:

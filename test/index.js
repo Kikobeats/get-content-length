@@ -1,7 +1,7 @@
 'use strict'
 
 const http = require('http')
-const got = require('@kikobeats/got')
+const got = require('got').default
 const test = require('ava').default
 
 const contentLength = require('..')
