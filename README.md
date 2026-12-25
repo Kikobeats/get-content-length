@@ -27,10 +27,10 @@ It handles HTTP errors, such 404:
 await contentLength('https://httpbin.org/status/404') // => 0
 ```
 
-It accepts [got#options](https://github.com/sindresorhus/got/tree/v11#options) as second argument:
+It accepts [got#options](https://github.com/sindresorhus/got/tree/v16.3.2#documentation) as second argument:
 
 ```js
-await contentLength('https://microlink.io/favicon.ico', { timeout: 8000 }) // => 34494
+await contentLength('https://microlink.io/favicon.ico', { timeout: { request: 8000 } }) // => 34494
 ```
 
 Alternatively, you can explicitly call the desired method:
@@ -46,7 +46,7 @@ await fromUrl('https://microlink.io/favicon.ico') // => 34494
 
 ```js
 const { fromDataUri } = require('get-content-length')
-await contentLength.fromDataUri('data:image/png;base64,iVBORw0KGgoAAA…') // => 34494
+fromDataUri('data:text/plain;base64,SGVsbG8=') // => 5
 ```
 
 ### .fromResponse
@@ -55,8 +55,8 @@ await contentLength.fromDataUri('data:image/png;base64,iVBORw0KGgoAAA…') // =>
 const { fromResponse } = require('get-content-length')
 const reachableUrl = require('reachable-url')
 
-const response = await reachableUrl('https://mirrors.dotsrc.org/blender/blender-demo/movies/ToS/tearsofsteel_4k.mov')
-await fromResponse(response) // => 6737592810
+const response = await reachableUrl('https://download.blender.org/demo/movies/BBB/bbb_sunflower_1080p_30fps_normal.mp4.zip')
+await fromResponse(response) // => 275524128
 ```
 
 ## Related

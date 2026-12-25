@@ -1,7 +1,7 @@
 'use strict'
 
 const dataUri = require('data-uri-utils')
-const got = require('@kikobeats/got').extend({ throwHttpErrors: false })
+const got = require('got').default.extend({ throwHttpErrors: false })
 
 const finiteLength = value => {
   if (!value) return
@@ -19,13 +19,27 @@ const isSatisfiedUnknownRange = headers => {
   return typeof range === 'string' && /bytes\s+\d+-\d+\s*\/\s*\*/i.test(range)
 }
 
-const fromHeaders = headers => {
-  const normalized = normalizeHeaders(headers)
+// Decompression removes `content-length` from `headers`. A network response
+// keeps it in `rawHeaders`, a cached one only in its `cachePolicy`.
+const transferLength = ({ rawHeaders = [], cachePolicy }) => {
+  const index = rawHeaders.findIndex(
+    (entry, position) =>
+      position % 2 === 0 && entry.toLowerCase() === 'content-length'
+  )
+  if (index !== -1) return rawHeaders[index + 1]
+  return cachePolicy?.responseHeaders()['content-length']
+}
+
+const bodyByteLength = body =>
+  typeof body === 'string' ? Buffer.byteLength(body) : body?.length
+
+const fromHeaders = res => {
+  const normalized = normalizeHeaders(res.headers)
 
   const fromRange = finiteLength(normalized['content-range']?.split('/').pop())
   if (fromRange !== undefined) return fromRange
   if (isSatisfiedUnknownRange(normalized)) return
-  return finiteLength(normalized['content-length'])
+  return finiteLength(normalized['content-length'] ?? transferLength(res))
 }
 
 const fromUrl = (url, opts) =>
@@ -38,7 +52,7 @@ const fromUrl = (url, opts) =>
       .on('response', res => {
         // Must stay sync: await here lets 'end' resolve first on a small 206
         // body and return the partial byte count instead of the range total.
-        const contentLength = fromHeaders(res.headers)
+        const contentLength = fromHeaders(res)
         if (contentLength !== undefined) {
           resolve(contentLength)
           stream.destroy()
@@ -58,11 +72,12 @@ const fromUrl = (url, opts) =>
 const fromDataUri = data => dataUri.toBuffer(data).byteLength
 
 const fromResponse = async res => {
-  const fromHeader = fromHeaders(res.headers)
+  const fromHeader = fromHeaders(res)
   if (fromHeader !== undefined) return fromHeader
   // reachable-url leaves this 206 intact; the 1-byte body is not the size.
   if (isSatisfiedUnknownRange(res.headers)) return
-  if (res.body?.length !== undefined) return res.body.length
+  const bodyLength = bodyByteLength(res.rawBody ?? res.body)
+  if (bodyLength !== undefined) return bodyLength
   if (!res.clone) return undefined
 
   return (await res.clone().arrayBuffer()).byteLength
