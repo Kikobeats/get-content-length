@@ -1,6 +1,7 @@
 'use strict'
 
 const http = require('http')
+const zlib = require('zlib')
 const got = require('got').default
 const test = require('ava').default
 
@@ -174,4 +175,78 @@ test('.fromResponse body (Web API)', async t => {
   headers.delete('content-length')
   const modifiedRes = new Response(res.body, { headers })
   t.is(await contentLength.fromResponse(modifiedRes), body.length)
+})
+
+const TEXT = 'é'.repeat(5000)
+const GZIPPED = zlib.gzipSync(TEXT)
+
+const listenGzip = t =>
+  listen(t, (req, res) => {
+    res.writeHead(200, {
+      'Access-Control-Expose-Headers': 'content-length',
+      'Content-Encoding': 'gzip',
+      'Content-Length': String(GZIPPED.length),
+      'Cache-Control': 'max-age=60'
+    })
+    res.end(GZIPPED)
+  })
+
+test('.fromUrl reports the transferred Content-Length of a compressed response', async t => {
+  const url = await listenGzip(t)
+  t.is(await contentLength(url), GZIPPED.length)
+})
+
+test('.fromResponse reports the transferred Content-Length of a compressed response', async t => {
+  const url = await listenGzip(t)
+  t.is(await contentLength.fromResponse(await got(url)), GZIPPED.length)
+})
+
+test('.fromResponse reports the transferred Content-Length of a cached compressed response', async t => {
+  const url = await listenGzip(t)
+  const cache = new Map()
+  await got(url, { cache })
+  const res = await got(url, { cache })
+
+  t.true(res.isFromCache)
+  t.is(await contentLength.fromResponse(res), GZIPPED.length)
+  t.is(await contentLength(url, { cache }), GZIPPED.length)
+})
+
+test('.fromResponse counts the bytes of a text body, not its characters', async t => {
+  t.is(
+    await contentLength.fromResponse({ headers: {}, body: TEXT }),
+    Buffer.byteLength(TEXT)
+  )
+})
+
+test('.fromResponse counts the raw bytes of a body decoded from binary', async t => {
+  const rawBody = Buffer.from([0xff, 0xfe, 0xfd])
+  const url = await listen(t, (req, res) => {
+    res.write(rawBody)
+    res.end()
+  })
+
+  t.is(await contentLength.fromResponse(await got(url)), rawBody.length)
+})
+
+test('.fromResponse reports the transferred Content-Length of a revalidated compressed response', async t => {
+  const url = await listen(t, (req, res) => {
+    if (req.headers['if-none-match']) {
+      res.writeHead(304, { etag: '"v1"' })
+      return res.end()
+    }
+    res.writeHead(200, {
+      'content-encoding': 'gzip',
+      'content-length': String(GZIPPED.length),
+      'cache-control': 'no-cache',
+      etag: '"v1"'
+    })
+    res.end(GZIPPED)
+  })
+  const cache = new Map()
+  await got(url, { cache })
+  const res = await got(url, { cache })
+
+  t.true(res.isFromCache)
+  t.is(await contentLength.fromResponse(res), GZIPPED.length)
 })
